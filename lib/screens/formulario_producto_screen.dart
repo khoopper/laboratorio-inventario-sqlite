@@ -72,11 +72,18 @@ class _FormularioProductoScreenState extends State<FormularioProductoScreen> {
 
     try {
       if (_editando) {
-        await DatabaseHelper().actualizarProducto(producto);
+        final filas = await DatabaseHelper().actualizarProducto(producto);
+        if (filas == 0) {
+          throw DatabaseHelperException('No se pudo actualizar el producto', 'id ${producto.id} no existe');
+        }
       } else {
         await DatabaseHelper().insertarProducto(producto);
       }
       if (!mounted) return;
+      // El SnackBar vive en el ScaffoldMessenger de la app, así se ve también en la lista.
+      ScaffoldMessenger.of(
+        context,
+      ).showSnackBar(SnackBar(content: Text(_editando ? 'Producto actualizado' : 'Producto guardado')));
       Navigator.pop(context, true);
     } on DatabaseHelperException catch (e) {
       if (!mounted) return;

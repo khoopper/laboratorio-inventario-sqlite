@@ -65,12 +65,7 @@ CREATE TABLE productos (
   Future<int> actualizarProducto(Producto producto) async {
     try {
       final db = await database;
-      return await db.update(
-        tablaProductos,
-        producto.toMap(),
-        where: 'id = ?',
-        whereArgs: [producto.id],
-      );
+      return await db.update(tablaProductos, producto.toMap(), where: 'id = ?', whereArgs: [producto.id]);
     } catch (e) {
       throw DatabaseHelperException('No se pudo actualizar el producto', e);
     }

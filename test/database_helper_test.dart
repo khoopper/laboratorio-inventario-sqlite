@@ -21,10 +21,9 @@ void main() {
   test('crea inventario.db con la tabla productos en el primer arranque', () async {
     final db = await helper.database;
     expect(basename(db.path), 'inventario.db');
-    final tabla = await db.rawQuery(
-      "SELECT sql FROM sqlite_master WHERE type = 'table' AND name = ?",
-      ['productos'],
-    );
+    final tabla = await db.rawQuery("SELECT sql FROM sqlite_master WHERE type = 'table' AND name = ?", [
+      'productos',
+    ]);
     final sql = tabla.single['sql'] as String;
     expect(sql, contains('id INTEGER PRIMARY KEY AUTOINCREMENT'));
     expect(sql, contains('CHECK (precio >= 0)'));
@@ -72,11 +71,13 @@ void main() {
   test('un valor que viola el CHECK lanza un error con mensaje para el usuario (RF10)', () async {
     expect(
       () => helper.insertarProducto(const Producto(nombre: 'Malo', precio: -1, cantidad: 1)),
-      throwsA(isA<DatabaseHelperException>().having(
-        (e) => e.toString(),
-        'mensaje',
-        'No se pudo guardar el producto',
-      )),
+      throwsA(
+        isA<DatabaseHelperException>().having(
+          (e) => e.toString(),
+          'mensaje',
+          'No se pudo guardar el producto',
+        ),
+      ),
     );
     expect((await helper.obtenerProductos()).length, 3);
   });

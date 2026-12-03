@@ -16,13 +16,7 @@ class Producto {
 
   /// Con `id` nulo SQLite asigna el siguiente valor (AUTOINCREMENT).
   Map<String, dynamic> toMap() {
-    return {
-      'id': id,
-      'nombre': nombre,
-      'descripcion': descripcion,
-      'precio': precio,
-      'cantidad': cantidad,
-    };
+    return {'id': id, 'nombre': nombre, 'descripcion': descripcion, 'precio': precio, 'cantidad': cantidad};
   }
 
   factory Producto.fromMap(Map<String, dynamic> map) {
@@ -35,13 +29,7 @@ class Producto {
     );
   }
 
-  Producto copyWith({
-    int? id,
-    String? nombre,
-    String? descripcion,
-    double? precio,
-    int? cantidad,
-  }) {
+  Producto copyWith({int? id, String? nombre, String? descripcion, double? precio, int? cantidad}) {
     return Producto(
       id: id ?? this.id,
       nombre: nombre ?? this.nombre,
