@@ -16,11 +16,11 @@ Desarrollar una aplicación móvil de inventario con Flutter, Dart y SQLite que 
 
 **Inventario** permite registrar, consultar, editar y eliminar productos (nombre, descripción, precio y cantidad) guardados en la base de datos local `inventario.db`.
 
-- **Lista de productos** (`ListaProductosScreen`): AppBar «Inventario», tarjetas ordenadas alfabéticamente, botón flotante (+) para registrar, indicador de carga mientras se consulta la base de datos, aviso con botón *Reintentar* si la consulta falla y el mensaje «No hay productos registrados» cuando la tabla está vacía.
-- **Formulario** (`FormularioProductoScreen`): una sola pantalla para crear (botón **Guardar**) y editar (botón **Actualizar**), con validaciones visibles. Si algo es inválido no se guarda nada.
-- **Tarjeta** (`ProductoCard`): muestra los 4 datos, el precio en formato monetario (`$3.50`) y los botones Editar y Eliminar. Eliminar pide confirmación (Confirmar / Cancelar). Si la descripción está vacía se muestra «Sin descripción».
-- **Diseño visual**: Material 3 con color semilla teal `#0F766E`, precio en ámbar con tipografía mayor y borde lateral de cada tarjeta según el stock: verde (> 10), ámbar (1–10) y rojo (0).
-- **SnackBars**: «Producto guardado», «Producto actualizado» y «Producto eliminado»; si una operación de base de datos falla, se muestra un SnackBar rojo con el error (RF10).
+- **Lista de productos** (`ListaProductosScreen`): AppBar «Inventario» con título grande al estilo iOS y dos datos calculados desde la base de datos (número de productos y valor total en stock) que se compacta a un título centrado al desplazar; tarjetas ordenadas alfabéticamente; botón flotante (+) para registrar junto a una barra con las unidades en stock; indicador de carga mientras se consulta la base de datos; aviso con botón *Reintentar* si la consulta falla y el mensaje «No hay productos registrados» cuando la tabla está vacía.
+- **Formulario** (`FormularioProductoScreen`): una sola pantalla para crear (botón **Guardar**) y editar (botón **Actualizar**), en la barra superior como en iOS; el botón se tiñe con el vino de la UTEC cuando los datos son válidos. Las validaciones se muestran debajo de cada campo y, si algo es inválido, no se guarda nada.
+- **Tarjeta** (`ProductoCard`): muestra los 4 datos, el precio en formato monetario (`$3.50`) con tipografía mayor y los botones Editar y Eliminar. Eliminar abre una alerta de iOS (`CupertinoAlertDialog`) con Confirmar / Cancelar. Si la descripción está vacía se muestra «Sin descripción».
+- **Diseño visual — Liquid Glass estilo iPhone con identidad UTEC**: fondo con el vino institucional de la Universidad Tecnológica de El Salvador (`#6C1D3C`, `#80173A`, `#92214C`, tomados de la hoja de estilos de utec.edu.sv) y el escudo y logotipo de la UTEC como marca de agua (extraídos en vectorial de la publicación oficial *Zona UTEC ciclo 01-2026*). Las tarjetas, el formulario, las barras y los botones son láminas de vidrio (`lib/widgets/vidrio.dart`): un *fragment shader* (`shaders/vidrio_liquido.frag`, `ImageFilter.shader` sobre Impeller) dobla el fondo en el bisel de cada lámina como una lente, con contorno luminoso, reflejo inferior y sombra exterior; si el motor gráfico no es Impeller se usa un desenfoque normal. El tema usa `platform: TargetPlatform.iOS` (transición con gesto de volver, rebote al desplazar).
+- **SnackBars** de vidrio: «Producto guardado», «Producto actualizado» y «Producto eliminado»; si una operación de base de datos falla, el SnackBar muestra el mensaje de error (RF10).
 
 ## Tecnologías
 
@@ -60,16 +60,20 @@ La base de datos y la tabla se crean solas la primera vez que se abre la app (RF
 
 ```
 lib/
-  main.dart                              # MaterialApp y tema visual (Material 3, teal)
+  main.dart                              # MaterialApp, tema iOS oscuro y carga del shader
   models/producto.dart                   # Clase Producto: toMap, fromMap, copyWith
   database/database_helper.dart          # Singleton: apertura, onCreate y CRUD parametrizado
   screens/lista_productos_screen.dart    # Lista, estado vacío, carga, errores, eliminar
   screens/formulario_producto_screen.dart# Crear / editar con validaciones
   widgets/producto_card.dart             # Tarjeta reutilizable con diálogo de confirmación
+  widgets/vidrio.dart                    # Láminas de vidrio líquido, fondo UTEC y SnackBar
+shaders/vidrio_liquido.frag              # Refracción del vidrio (fragment shader)
+assets/utec/                             # Escudo y logotipo de la UTEC (marca de agua)
 test/
   producto_test.dart                     # Modelo
   database_helper_test.dart              # CRUD sobre SQLite real (FFI)
   validaciones_test.dart                 # Mensajes exactos de validación
+  formato_dinero_test.dart               # Formato monetario del encabezado
   producto_card_test.dart                # Tarjeta y diálogo Confirmar/Cancelar
 docs/
   matriz_pruebas.md                      # Matriz de pruebas funcionales P01–P16
@@ -130,7 +134,7 @@ Todas pasan por `DatabaseHelper` (la interfaz nunca usa sqflite directamente), u
 ## Pruebas y evidencias
 
 - **Matriz de pruebas funcionales P01–P16:** [docs/matriz_pruebas.md](docs/matriz_pruebas.md), con el resultado obtenido y el estado de cada caso.
-- **Evidencias** (capturas reales del emulador) en [docs/evidencias/](docs/evidencias/):
+- **Evidencias** en [docs/evidencias/](docs/evidencias/): capturas reales del emulador Android tomadas con `adb exec-out screencap` el 02/12/2026 durante la ejecución de la matriz, agrupadas por caso con un título. E1 combina la captura de una consola real que consulta `inventario.db` dentro del emulador (`adb shell run-as … sqlite3`) con la pantalla de la app; se tomó al final, volviendo a registrar los productos del estado de P12, porque la matriz termina vaciando la tabla en P16.
 
 | Evidencia | Archivo |
 |---|---|
@@ -143,8 +147,13 @@ Todas pasan por `DatabaseHelper` (la interfaz nunca usa sqflite directamente), u
 | E7 Persistencia | [E7_persistencia.png](docs/evidencias/E7_persistencia.png) |
 | E8 Matriz de pruebas | [E8_matriz_pruebas.png](docs/evidencias/E8_matriz_pruebas.png) |
 
-- **Pruebas automatizadas:** `flutter test` ejecuta 21 pruebas (modelo, CRUD sobre SQLite, validaciones y diálogo de eliminación).
+- **Pruebas automatizadas:** `flutter test` ejecuta 22 pruebas (modelo, CRUD sobre SQLite, validaciones, formato monetario y diálogo de eliminación).
 
 ## Conclusiones
 
-<!-- CONCLUSIONES -->
+1. **SQLite con sqflite cubre bien la persistencia local de una app móvil.** Con `openDatabase` + `onCreate` la base y la tabla se crean solas en el primer arranque, y los datos sobreviven al cierre completo de la app (P13–P15) sin configuración adicional.
+2. **Diseñar la tabla con restricciones protege los datos aunque falle la interfaz.** Los `CHECK (precio >= 0)` y `CHECK (cantidad >= 0)` son una segunda línea de defensa: si un valor inválido llegara a la base, SQLite lo rechaza y el usuario ve un mensaje (RF10), como demuestra la prueba automatizada.
+3. **Separar la interfaz de la capa de datos simplifica las pruebas.** Como las pantallas solo hablan con `DatabaseHelper` (Singleton) y todas las consultas usan `where`/`whereArgs`, el CRUD se probó por separado sobre SQLite real con `sqflite_common_ffi`, sin abrir la app, y sin riesgo de inyección SQL.
+4. **Validar antes de guardar evita estados inconsistentes.** Los mensajes exactos de la guía aparecen debajo de cada campo y ninguna entrada inválida llega a la base: después de P08–P11 la tabla seguía con 3 filas.
+5. **Una matriz ejecutada de verdad da confianza.** Las 16 pruebas se ejecutaron en el emulador con resultados reales y quedaron 16/16 aprobadas, junto con 22 pruebas automatizadas y `flutter analyze` sin observaciones. Así se trabaja la calidad del software como un proceso medible y repetible, no como una impresión.
+
